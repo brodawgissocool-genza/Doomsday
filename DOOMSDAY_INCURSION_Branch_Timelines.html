@@ -540,6 +540,25 @@
                 badge: 'text-cyan-300'
             };
 
+            const CELESTIAL_REALM = {
+                id: 'celestial_dominion',
+                code: 'DOMINION-Ω',
+                name: 'The Celestial’s Dominion',
+                desc: 'A frozen throne-world beneath an immense orange celestial body, guarded by monumental pyramids and its armored ruler.',
+                skyColor: 0x090b16,
+                fogColor: 0x18202b,
+                fogDensity: 0.0025,
+                sunColor: 0xff8a3d,
+                sunIntensity: 1.25,
+                hemiSky: 0x52647a,
+                hemiGround: 0x17202b,
+                terrainHex: '#aebbc5',
+                terrainAccent: '#607080',
+                accentColor: 0xff593d,
+                gravity: 22,
+                badge: 'text-orange-300'
+            };
+
             const HERO_ARCHETYPES = [
                 { shortName: 'Vanguard', suit: 0xd49b1a, accent: 0x162238, glow: 0xffcf40, cape: 0x111a2e, hair: 0xf7df88, hp: 70 },
                 { shortName: 'Striker', suit: 0xb91c1c, accent: 0xf59e0b, glow: 0xfbbf24, cape: 0x7f1d1d, hair: 0x3b2314, hp: 75 },
@@ -3383,6 +3402,33 @@
                 worldsGrid.appendChild(bwBtn);
 
                 if (branchTimelineUnlocked) {
+                    const celestialBtn = document.createElement('button');
+                    celestialBtn.type = 'button';
+                    celestialBtn.className = 'sm:col-span-2 glass hover:border-orange-400 text-left rounded-2xl p-3.5 transition cursor-pointer border border-orange-400/50';
+                    celestialBtn.innerHTML = `
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-bold tracking-[0.2em] uppercase text-orange-300">${CELESTIAL_REALM.code}</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-orange-300">⚠ REALM DETECTED</span>
+                        </div>
+                        <div class="font-display text-xl font-bold text-white">${CELESTIAL_REALM.name}</div>
+                        <div class="text-xs text-slate-300 mt-0.5 leading-snug">${CELESTIAL_REALM.desc}</div>
+                    `;
+                    celestialBtn.addEventListener('click', () => {
+                        if (worldsModal) {
+                            worldsModal.classList.add('hidden');
+                            worldsModal.classList.remove('flex');
+                        }
+                        if (isTitleScreen) {
+                            const titleOverlay = byId('title-overlay');
+                            if (titleOverlay) titleOverlay.classList.add('fade-out');
+                            isTitleScreen = false;
+                            titleGroup.visible = false;
+                        }
+                        loadWorld(-3, true);
+                        showToast('DOMINION-Ω: ENTERING THE CELESTIAL’S DOMAIN');
+                    });
+                    worldsGrid.appendChild(celestialBtn);
+
                     const branchBtn = document.createElement('button');
                     branchBtn.type = 'button';
                     branchBtn.className = 'sm:col-span-2 glass hover:border-cyan-400 text-left rounded-2xl p-3.5 transition cursor-pointer border border-cyan-400/50';
@@ -3580,6 +3626,110 @@
                 battleworldMonolith = citadel;
             }
 
+            function buildCelestialHomeworld() {
+                const iceMat = new THREE.MeshStandardMaterial({ color: 0x9eafbd, roughness: 0.78, metalness: 0.12 });
+                const darkStone = new THREE.MeshStandardMaterial({ color: 0x202631, roughness: 0.7, metalness: 0.38 });
+                const armorMat = new THREE.MeshStandardMaterial({ color: 0x171b24, roughness: 0.28, metalness: 0.82 });
+                const edgeMat = new THREE.MeshStandardMaterial({ color: 0x4a3030, roughness: 0.32, metalness: 0.72 });
+                const emberMat = new THREE.MeshBasicMaterial({ color: 0xff4b25 });
+                const orangeMat = new THREE.MeshBasicMaterial({ color: 0xff7a32, fog: false });
+
+                // Vast orange celestial body and a subtle atmospheric halo.
+                const planet = new THREE.Mesh(new THREE.SphereGeometry(39, 40, 32), new THREE.MeshBasicMaterial({ color: 0xb94d25, fog: false }));
+                planet.position.set(-42, 88, -178);
+                worldGroup.add(planet);
+                const halo = new THREE.Mesh(new THREE.SphereGeometry(43, 32, 24), new THREE.MeshBasicMaterial({ color: 0xff6a32, transparent: true, opacity: 0.12, side: THREE.BackSide, fog: false }));
+                halo.position.copy(planet.position);
+                worldGroup.add(halo);
+
+                // Monumental stepped pyramids and broken frozen spires.
+                const monuments = [
+                    { x: 0, z: -82, w: 25, h: 34 },
+                    { x: -62, z: -55, w: 14, h: 21 },
+                    { x: 66, z: -70, w: 18, h: 27 },
+                    { x: -92, z: -132, w: 10, h: 17 },
+                    { x: 94, z: -145, w: 12, h: 20 }
+                ];
+                monuments.forEach((m, i) => {
+                    const y = getTerrainHeight(m.x, m.z, currentWorld.id);
+                    const base = new THREE.Mesh(new THREE.BoxGeometry(m.w * 1.8, 2.5, m.w * 1.8), darkStone);
+                    base.position.set(m.x, y + 1.25, m.z);
+                    worldGroup.add(base);
+                    const pyramid = new THREE.Mesh(new THREE.ConeGeometry(m.w, m.h, 4), i === 0 ? edgeMat : darkStone);
+                    pyramid.position.set(m.x, y + 2.5 + m.h / 2, m.z);
+                    pyramid.rotation.y = Math.PI / 4;
+                    worldGroup.add(pyramid);
+                    if (i === 0) {
+                        const crown = new THREE.Mesh(new THREE.OctahedronGeometry(3.2, 0), emberMat);
+                        crown.position.set(m.x, y + m.h + 8, m.z);
+                        worldGroup.add(crown);
+                    }
+                });
+
+                // The ruler: a towering, dark armored figure with glowing red-orange details.
+                const ruler = new THREE.Group();
+                const y = getTerrainHeight(0, -45, currentWorld.id);
+                ruler.position.set(0, y + 2, -45);
+                const torso = new THREE.Mesh(new THREE.BoxGeometry(5.2, 7.4, 2.8), armorMat);
+                torso.position.y = 10.1;
+                ruler.add(torso);
+                const chest = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.15, 0.28), edgeMat);
+                chest.position.set(0, 10.4, 1.48);
+                ruler.add(chest);
+                const head = new THREE.Mesh(new THREE.SphereGeometry(1.65, 16, 14), armorMat);
+                head.scale.set(0.88, 1.18, 0.9);
+                head.position.y = 15.2;
+                ruler.add(head);
+                const face = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.24, 0.18), emberMat);
+                face.position.set(0, 15.35, 1.48);
+                ruler.add(face);
+                const shoulderGeo = new THREE.BoxGeometry(3.2, 2.1, 3.1);
+                [-1, 1].forEach(side => {
+                    const shoulder = new THREE.Mesh(shoulderGeo, armorMat);
+                    shoulder.position.set(side * 3.65, 12.4, 0);
+                    shoulder.rotation.z = side * -0.12;
+                    ruler.add(shoulder);
+                    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 6.4, 8), armorMat);
+                    arm.position.set(side * 3.8, 8.1, 0);
+                    ruler.add(arm);
+                    const leg = new THREE.Mesh(new THREE.BoxGeometry(1.8, 7.2, 2.1), armorMat);
+                    leg.position.set(side * 1.35, 3.6, 0);
+                    ruler.add(leg);
+                    const knee = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), emberMat);
+                    knee.position.set(side * 1.35, 4.4, 1.05);
+                    ruler.add(knee);
+                });
+                const waist = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.8, 2.5), edgeMat);
+                waist.position.y = 6.4;
+                ruler.add(waist);
+                const core = new THREE.Mesh(new THREE.OctahedronGeometry(1.05, 0), emberMat);
+                core.position.set(0, 10.3, 1.72);
+                ruler.add(core);
+                const crown = new THREE.Mesh(new THREE.ConeGeometry(1.1, 3.6, 5), armorMat);
+                crown.position.set(0, 17.3, -0.15);
+                ruler.add(crown);
+                ruler.scale.setScalar(1.22);
+                worldGroup.add(ruler);
+                const rulerLight = new THREE.PointLight(0xff4b25, 3.2, 48);
+                rulerLight.position.set(0, y + 14, -40);
+                worldGroup.add(rulerLight);
+
+                // Ice monoliths frame the throne approach.
+                for (let i = 0; i < 12; i++) {
+                    const a = (i / 12) * Math.PI * 2;
+                    const x = Math.cos(a) * (82 + (i % 3) * 9);
+                    const z = -92 + Math.sin(a) * 55;
+                    const h = 12 + (i % 4) * 5;
+                    const spire = new THREE.Mesh(new THREE.ConeGeometry(3 + (i % 2), h, 5), iceMat);
+                    spire.position.set(x, getTerrainHeight(x, z, currentWorld.id) + h / 2, z);
+                    spire.rotation.z = (i % 2 ? 1 : -1) * 0.08;
+                    worldGroup.add(spire);
+                }
+                const glow = new THREE.PointLight(0xff7138, 2.5, 150);
+                glow.position.set(-42, 72, -145);
+                worldGroup.add(glow);
+            }
+
             function loadWorld(idx, flash = false) {
                 if (flash) {
                     const el = byId('warp-flash');
@@ -3591,8 +3741,11 @@
 
                 clearWorld();
                 const isBW = idx === -1;
+                const isCelestial = idx === -3;
                 branchTimelineActive = idx === -2;
-                if (branchTimelineActive) {
+                if (isCelestial) {
+                    currentWorld = CELESTIAL_REALM;
+                } else if (branchTimelineActive) {
                     currentWorld = BRANCH_TIMELINE_REALM;
                 } else if (!isBW) {
                     worldIndex = idx;
@@ -3628,6 +3781,8 @@
 
                 if (isBW) {
                     buildBattleworldRealm();
+                } else if (isCelestial) {
+                    buildCelestialHomeworld();
                 } else if (branchTimelineActive) {
                     buildBranchTimelineCity();
                 } else if (currentWorld.id === 'utopia') {
